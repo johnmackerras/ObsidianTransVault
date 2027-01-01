@@ -1,0 +1,21 @@
+# Dependencies (npm install recreates this)
+node_modules/
+
+# Local plugin settings: vault paths and destinations are machine-specific
+data.json
+
+# Build output maps (dev builds use inline maps; release builds have none)
+*.map
+
+# Logs
+*.log
+
+# Editor and IDE
+.vscode/
+.idea/
+*.swp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,277 @@
+.transvault-destination-settings {
+  display: block;
+}
+
+.transvault-target-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background-color: var(--background-secondary);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+}
+
+.transvault-target-card .setting-item {
+  border-top: none;
+  padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.transvault-target-card .setting-item:last-child {
+  padding-bottom: 0;
+}
+
+.transvault-target-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.transvault-section-block {
+  margin: 16px 0 12px;
+}
+
+.transvault-section-heading {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.transvault-section-note {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--text-muted);
+}
+
+.transvault-target-validation {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background-primary-alt);
+}
+
+.transvault-target-validation small {
+  color: var(--text-warning);
+  line-height: 1.4;
+}
+
+.transvault-suggest-title {
+  font-weight: var(--font-semibold);
+}
+
+.transvault-suggest-detail {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  word-break: break-word;
+}
+
+.transvault-review-modal .modal {
+  width: min(960px, 94vw);
+}
+
+.transvault-review-modal .modal-content {
+  display: grid;
+  gap: 12px;
+}
+
+.transvault-review-conflict-notice {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--interactive-accent) 30%, var(--background-modifier-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-secondary));
+}
+
+.transvault-review-conflict-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+  color: var(--interactive-accent);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.transvault-review-conflict-text {
+  margin: 0;
+  color: var(--text-normal);
+  line-height: 1.4;
+}
+
+.transvault-review-tree {
+  display: grid;
+  gap: 8px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px 2px 8px;
+  border-top: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.transvault-review-node {
+  padding-left: calc(var(--transvault-depth) * 18px);
+  min-width: 0;
+}
+
+.transvault-review-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  min-height: 34px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.transvault-review-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.transvault-review-row-group {
+  background: color-mix(in srgb, var(--background-secondary) 72%, var(--background-primary));
+}
+
+.transvault-review-row-note {
+  background: transparent;
+}
+
+.transvault-review-row-attachment {
+  background: color-mix(in srgb, var(--background-primary) 85%, var(--background-modifier-hover));
+}
+
+.transvault-review-row:focus-within {
+  background: var(--background-modifier-hover);
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
+.transvault-review-row input[type="checkbox"] {
+  margin: 0;
+}
+
+.transvault-checkbox-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.transvault-checkbox-shell input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+
+.transvault-check-indicator {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-semibold);
+  color: var(--text-accent);
+  pointer-events: none;
+}
+
+.transvault-check-indicator.is-visible {
+  display: inline-flex;
+}
+
+.transvault-review-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  color: var(--text-muted);
+}
+
+.transvault-review-row-group .transvault-review-icon {
+  color: var(--interactive-accent);
+}
+
+.transvault-review-row-attachment .transvault-review-icon {
+  color: var(--text-faint);
+}
+
+.transvault-review-label {
+  display: block;
+  flex: 1 1 auto;
+  font-weight: var(--font-medium);
+  min-width: 0;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.transvault-review-label-group {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.transvault-review-label-note {
+  font-size: var(--font-ui-medium);
+}
+
+.transvault-review-label-attachment {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.transvault-review-children {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.transvault-notice-clickable {
+  cursor: pointer;
+}
+
+.transvault-skip-notice {
+  display: grid;
+  gap: 8px;
+}
+
+.transvault-skip-notice-title,
+.transvault-skip-notice-more,
+.transvault-skip-notice-dismiss {
+  color: var(--text-error);
+}
+
+.transvault-skip-notice-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-error);
+}
+
+.transvault-skip-notice-list li {
+  margin: 0;
+}
+
+.transvault-skip-notice-dismiss {
+  font-weight: var(--font-semibold);
+}
+
+@media (max-width: 720px) {
+  .transvault-review-row {
+    align-items: flex-start;
+  }
+}
