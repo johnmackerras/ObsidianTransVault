@@ -25,6 +25,7 @@ Changes made in this fork, on top of the unmodified import:
 2. Folder cleanup: empty subfolders nested inside a moved folder are removed as well, not only the folder you selected. Upstream 1.1.3 leaves them behind.
 3. Created date property: when a page is moved and has no created property, one is filled in from the file's own timestamps. The property name is a setting (default `created`; blank turns it off).
 4. Manifest: id `jm-trans-vault`, name `Trans Vault (JM)`. The version stays at `1.1.3`.
+5. Relative destination paths: the destination vault path can be relative to the open vault's folder, for example `../Planning`, which suits vaults that sit side by side on different machines. Upstream 1.1.3 requires absolute paths. Not yet ported: the vault picker that reads Obsidian's vault list, and the check that the destination is not the open vault.
 
 ## Building
 

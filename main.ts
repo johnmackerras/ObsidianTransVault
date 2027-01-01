@@ -278,15 +278,21 @@ function normalizeConfiguredPathInput(value: string): string {
   return normalized;
 }
 
-function ensureAbsolutePath(value: string, label: string): string {
+// Absolute paths are used as they are. Relative paths resolve against basePath, for example ../Planning against the open vault.
+function resolveConfiguredPath(value: string, basePath: string): string {
   const trimmed = normalizeConfiguredPathInput(value);
   if (trimmed.length === 0) {
+    return "";
+  }
+  return normalizeAbsolutePath(path.resolve(basePath, trimmed));
+}
+
+function ensureConfiguredPath(value: string, label: string, basePath: string): string {
+  const resolved = resolveConfiguredPath(value, basePath);
+  if (resolved.length === 0) {
     throw new Error(`${label} is required.`);
   }
-  if (!path.isAbsolute(trimmed)) {
-    throw new Error(`${label} must be an absolute path.`);
-  }
-  return normalizeAbsolutePath(trimmed);
+  return resolved;
 }
 
 function toVaultRelativePath(vaultRoot: string, absolutePath: string): string {
@@ -416,14 +422,18 @@ function hasSelectedAncestor(filePath: string, selectedPaths: Set<string>): bool
 }
 
 class DestinationResolver {
-  constructor(private readonly configDir: string) {}
+  constructor(private readonly configDir: string, private readonly getOpenVaultPath: () => string) {}
+
+  resolveVaultPath(value: string): string {
+    return resolveConfiguredPath(value, this.getOpenVaultPath());
+  }
 
   async resolve(target: DestinationConfig): Promise<ResolvedDestinationConfig> {
-    const vaultPath = ensureAbsolutePath(target.vaultPath, "Destination vault path");
-    const destinationPath = ensureAbsolutePath(target.destinationPath, "Destination path");
+    const vaultPath = ensureConfiguredPath(target.vaultPath, "Destination vault path", this.getOpenVaultPath());
+    const destinationPath = ensureConfiguredPath(target.destinationPath, "Destination path", vaultPath);
     const effectiveAttachmentPath = target.useDefaultAttachmentLocation
       ? await this.resolveDefaultAttachmentPath(vaultPath)
-      : ensureAbsolutePath(target.attachmentPath, "Attachment path");
+      : ensureConfiguredPath(target.attachmentPath, "Attachment path", vaultPath);
 
     await this.assertDirectoryExists(vaultPath, "Destination vault path");
     this.assertInsideVault(vaultPath, destinationPath, "Destination path");
@@ -442,30 +452,24 @@ class DestinationResolver {
 
   validate(target: DestinationConfig): string[] {
     const errors: string[] = [];
-    const trimmedVaultPath = normalizeConfiguredPathInput(target.vaultPath);
-    const trimmedDestinationPath = normalizeConfiguredPathInput(target.destinationPath);
-    const trimmedAttachmentPath = normalizeConfiguredPathInput(target.attachmentPath);
-
-    if (trimmedVaultPath.length === 0) {
+    const vaultPath = this.resolveVaultPath(target.vaultPath);
+    if (vaultPath.length === 0) {
       errors.push("Destination vault path is required.");
-    } else if (!path.isAbsolute(trimmedVaultPath)) {
-      errors.push("Destination vault path must be absolute.");
+      return errors;
     }
 
-    if (trimmedDestinationPath.length === 0) {
+    const destinationPath = resolveConfiguredPath(target.destinationPath, vaultPath);
+    if (destinationPath.length === 0) {
       errors.push("Destination path is required.");
-    } else if (!path.isAbsolute(trimmedDestinationPath)) {
-      errors.push("Destination path must be absolute.");
-    } else if (path.isAbsolute(trimmedVaultPath) && !this.isInsideVault(trimmedVaultPath, trimmedDestinationPath)) {
+    } else if (!this.isInsideVault(vaultPath, destinationPath)) {
       errors.push("Destination path must be inside the destination vault.");
     }
 
     if (!target.useDefaultAttachmentLocation) {
-      if (trimmedAttachmentPath.length === 0) {
+      const attachmentPath = resolveConfiguredPath(target.attachmentPath, vaultPath);
+      if (attachmentPath.length === 0) {
         errors.push("Attachment path is required when automatic attachment detection is disabled.");
-      } else if (!path.isAbsolute(trimmedAttachmentPath)) {
-        errors.push("Attachment path must be absolute.");
-      } else if (path.isAbsolute(trimmedVaultPath) && !this.isInsideVault(trimmedVaultPath, trimmedAttachmentPath)) {
+      } else if (!this.isInsideVault(vaultPath, attachmentPath)) {
         errors.push("Attachment path must be inside the destination vault.");
       }
     }
@@ -1652,7 +1656,7 @@ class TransVaultSettingTab extends PluginSettingTab {
   private renderDestinationSettings(containerEl: HTMLElement): void {
     new Setting(containerEl).setName("Destination vaults").setHeading();
     containerEl.createEl("p", {
-      text: "Use absolute paths. Destination and attachment paths must stay inside the destination vault root.",
+      text: "Paths can be absolute, or relative to the open vault's folder (for example ../Planning). Destination and attachment paths must stay inside the destination vault root.",
     });
 
     for (const target of this.plugin.settings.targets) {
@@ -1688,7 +1692,7 @@ class TransVaultSettingTab extends PluginSettingTab {
 
     this.addTextSetting(card, {
       name: "Destination vault path",
-      description: "Absolute path to the root of the destination vault.",
+      description: "Absolute path, or relative to the open vault's folder (for example ../Planning), to the root of the destination vault.",
       placeholder: this.examplePath("Vault"),
       value: target.vaultPath,
       onChange: async (value) => {
@@ -1828,11 +1832,11 @@ class TransVaultSettingTab extends PluginSettingTab {
   }
 
   private async updateDetectedAttachmentPath(target: DestinationConfig): Promise<void> {
-    const normalizedVaultPath = normalizeConfiguredPathInput(target.vaultPath);
-    if (!path.isAbsolute(normalizedVaultPath)) {
+    const vaultPath = this.destinationResolver.resolveVaultPath(target.vaultPath);
+    if (vaultPath.length === 0) {
       return;
     }
-    target.attachmentPath = await this.destinationResolver.resolveDefaultAttachmentPath(normalizedVaultPath);
+    target.attachmentPath = await this.destinationResolver.resolveDefaultAttachmentPath(vaultPath);
   }
 
   private examplePath(suffix: string): string {
@@ -1861,7 +1865,7 @@ class ReleaseNotesModal extends Modal {
 
 export default class TransVaultPlugin extends Plugin {
   settings: TransVaultSettings = DEFAULT_SETTINGS;
-  private readonly destinationResolver = new DestinationResolver(this.app.vault.configDir);
+  private readonly destinationResolver = new DestinationResolver(this.app.vault.configDir, () => this.getOpenVaultPath());
   private planner = new TransferPlanner(this, this.destinationResolver);
   private executor = new TransferExecutor(this);
   private notebookNavigatorMenusRegistered = false;
@@ -1904,11 +1908,19 @@ export default class TransVaultPlugin extends Plugin {
     };
 
     for (const target of this.settings.targets) {
-      const normalizedVaultPath = normalizeConfiguredPathInput(target.vaultPath);
-      if (target.useDefaultAttachmentLocation && path.isAbsolute(normalizedVaultPath)) {
-        target.attachmentPath = await this.destinationResolver.resolveDefaultAttachmentPath(normalizedVaultPath);
+      const vaultPath = this.destinationResolver.resolveVaultPath(target.vaultPath);
+      if (target.useDefaultAttachmentLocation && vaultPath.length > 0) {
+        target.attachmentPath = await this.destinationResolver.resolveDefaultAttachmentPath(vaultPath);
       }
     }
+  }
+
+  getOpenVaultPath(): string {
+    const adapter = this.app.vault.adapter;
+    if (!(adapter instanceof FileSystemAdapter)) {
+      throw new Error("Trans Vault requires a desktop file system adapter.");
+    }
+    return normalizeAbsolutePath(adapter.getBasePath());
   }
 
   async saveSettings(): Promise<void> {
