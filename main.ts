@@ -1178,7 +1178,23 @@ class TransferExecutor {
       }
     }
 
-    const sortedFolders = [...selectedFolderPaths].sort((left, right) => right.length - left.length);
+    // The selected folders and every folder beneath them, so nested empty folders are removed too.
+    const folderPaths = new Set<string>();
+    const addFolderTree = (folder: TFolder): void => {
+      folderPaths.add(folder.path);
+      for (const child of folder.children) {
+        if (child instanceof TFolder) {
+          addFolderTree(child);
+        }
+      }
+    };
+    for (const folderPath of selectedFolderPaths) {
+      const folder = this.plugin.app.vault.getFolderByPath(folderPath);
+      if (folder) {
+        addFolderTree(folder);
+      }
+    }
+    const sortedFolders = [...folderPaths].sort((left, right) => right.length - left.length);
     for (const folderPath of sortedFolders) {
       try {
         const folder = this.plugin.app.vault.getFolderByPath(folderPath);

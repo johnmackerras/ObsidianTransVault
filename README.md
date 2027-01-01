@@ -19,10 +19,12 @@ At the point this repository was created:
 - `.gitignore` is our own (see below).
 - This README has our notes above the upstream README.
 
-Our planned changes, not yet made:
+Changes made in this fork, on top of the unmodified import:
 
-1. Shared attachments: keep an attachment that another page still links to, instead of trashing it. This exists in the compiled plugin currently installed in our vaults but is not in upstream source.
-2. Folder cleanup: remove nested empty subfolders of a moved folder, not only the selected folder. Upstream has the same limitation in `deleteMovedSources`.
+1. Shared attachments: a non-Markdown file that a page left behind still links to is kept after a move, and the summary says how many were kept. Upstream 1.1.3 trashes it.
+2. Folder cleanup: empty subfolders nested inside a moved folder are removed as well, not only the folder you selected. Upstream 1.1.3 leaves them behind.
+3. Created date property: when a page is moved and has no created property, one is filled in from the file's own timestamps. The property name is a setting (default `created`; blank turns it off).
+4. Manifest: id `jm-trans-vault`, name `Trans Vault (JM)`. The version stays at `1.1.3`.
 
 ## Building
 
@@ -48,9 +50,9 @@ Obsidian loads a plugin from a folder inside each vault, named after the `id` in
 3. In Obsidian, open Settings > Community plugins. Turn off Restricted mode if it is on, then enable Trans Vault. If it is already enabled, disable and re-enable it to load the new build.
 4. Check the Obsidian developer console (Ctrl+Shift+I) for errors after loading.
 
-Current `id` in `manifest.json`: `transvault`. The folder name must match it exactly.
+Current `id` in `manifest.json`: `jm-trans-vault`. The folder name must match it exactly.
 
-Vaults on this machine that have the plugin installed (from the earlier customised copy, id `jm-trans-vault`):
+Vaults on this machine that have the earlier customised copy installed (same id, `jm-trans-vault`). Replace those files with the build from this repository to pick up the folder fix:
 
 - `C:\Development\BusinessBrain`
 - `C:\Development\Obsidian`
