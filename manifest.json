@@ -1,10 +1,10 @@
 {
-  "id": "transvault",
-  "name": "Trans Vault",
+  "id": "jm-trans-vault",
+  "name": "Trans Vault (JM)",
   "version": "1.1.3",
   "minAppVersion": "1.13.0",
   "description": "Copy or move notes, folders, attachments, and reviewed direct note dependencies between local desktop vaults.",
-  "author": "fnsign",
+  "author": "John Mackerras, based on work by fnsign",
   "authorUrl": "",
   "isDesktopOnly": true
 }

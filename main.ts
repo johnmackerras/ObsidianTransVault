@@ -49,6 +49,7 @@ interface TransVaultSettings {
   tagsForCopiedElements: string;
   alsoTagCopiedSourceElements: boolean;
   tagsForMovedElements: string;
+  createdProperty: string;
   targets: DestinationConfig[];
 }
 
@@ -113,6 +114,7 @@ interface TransferSummary {
   skippedConflictCount: number;
   renamedCount: number;
   failedCount: number;
+  sharedCount: number;
   skippedEntries: string[];
   warnings: string[];
 }
@@ -169,6 +171,7 @@ const DEFAULT_SETTINGS: TransVaultSettings = {
   tagsForCopiedElements: "",
   alsoTagCopiedSourceElements: false,
   tagsForMovedElements: "",
+  createdProperty: "created",
   targets: [],
 };
 
@@ -321,6 +324,43 @@ function collectFrontmatterRange(content: string): { range: [number, number]; bo
     range: [0, match[0].length],
     body: match[1],
   };
+}
+
+function formatLocalDateTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+// Fills in the created property from the file's own timestamps when a moved page has none.
+function ensureCreatedDate(content: string, propertyName: string, timestamps: number[]): string {
+  const key = propertyName.trim();
+  const validTimestamps = timestamps.filter((value) => Number.isFinite(value) && value > 0);
+  if (key.length === 0 || validTimestamps.length === 0 || content.trim().length === 0) {
+    return content;
+  }
+
+  const line = `${key}: ${formatLocalDateTime(Math.min(...validTimestamps))}`;
+  const frontmatter = collectFrontmatterRange(content);
+  if (frontmatter === "invalid") {
+    return /^---\r?\n---(\r?\n|$)/.test(content) ? content.replace(/^---(\r?\n)/, `---$1${line}$1`) : content;
+  }
+  if (!frontmatter) {
+    return `---\n${line}\n---\n${content}`;
+  }
+
+  const lines = frontmatter.body.split(/\r?\n/);
+  const index = lines.findIndex((existing) => existing.slice(0, existing.indexOf(":")).trimEnd() === key && existing.includes(":"));
+  if (index < 0) {
+    return content.replace(/^---(\r?\n)/, `---$1${line}$1`);
+  }
+  if (lines[index].slice(lines[index].indexOf(":") + 1).trim().length > 0) {
+    return content;
+  }
+
+  const newline = content.startsWith("---\r\n") ? "\r\n" : "\n";
+  lines[index] = line;
+  return `---${newline}${lines.join(newline)}${newline}---${newline}${content.slice(frontmatter.range[1])}`;
 }
 
 function getExistingTagFormatting(frontmatterBody: string): "array" | "comma" | "space" | "string" | "unknown" {
@@ -776,6 +816,7 @@ class TransferExecutor {
       skippedConflictCount: 0,
       renamedCount: 0,
       failedCount: 0,
+      sharedCount: 0,
       skippedEntries: [],
       warnings: [],
     };
@@ -797,6 +838,10 @@ class TransferExecutor {
         if (entry.shouldRewriteLinks) {
           let content = await this.plugin.app.vault.cachedRead(entry.sourceFile);
           content = this.rewriteMarkdownLinks(content, entry.sourceVaultRelativePath, entry.destinationVaultRelativePath, destinationMap);
+          if (mode === "move") {
+            const { ctime, mtime } = entry.sourceFile.stat;
+            content = ensureCreatedDate(content, this.plugin.settings.createdProperty, [ctime, mtime]);
+          }
           const tagResult = this.applyDestinationTags(content, mode, entry.sourceVaultRelativePath);
           content = tagResult.content;
           if (tagResult.warning) {
@@ -1110,6 +1155,7 @@ class TransferExecutor {
   }
 
   private async deleteMovedSources(transferredFiles: TFile[], selectedFolderPaths: string[], summary: TransferSummary): Promise<number> {
+    const transferredPaths = new Set(transferredFiles.map((file) => file.path));
     const uniqueFiles = [...new Map(transferredFiles.map((file) => [file.path, file])).values()].sort((left, right) => right.path.length - left.path.length);
     let deletedCount = 0;
 
@@ -1117,6 +1163,11 @@ class TransferExecutor {
       try {
         const currentFile = this.plugin.app.vault.getFileByPath(file.path);
         if (!currentFile) {
+          continue;
+        }
+        // Non-Markdown attachments still linked from a page that stayed behind are kept.
+        if (!isMarkdownFile(currentFile) && this.isUsedElsewhere(currentFile, transferredPaths)) {
+          summary.sharedCount += 1;
           continue;
         }
         await this.plugin.app.fileManager.trashFile(currentFile);
@@ -1141,6 +1192,11 @@ class TransferExecutor {
     }
 
     return deletedCount;
+  }
+
+  private isUsedElsewhere(file: TFile, movedPaths: Set<string>): boolean {
+    const resolvedLinks = this.plugin.app.metadataCache.resolvedLinks ?? {};
+    return Object.entries(resolvedLinks).some(([sourcePath, links]) => !!links[file.path] && !movedPaths.has(sourcePath));
   }
 
   private async pathExists(candidatePath: string): Promise<boolean> {
@@ -1494,6 +1550,17 @@ class TransVaultSettingTab extends PluginSettingTab {
       },
     });
 
+    this.addTextSetting(containerEl, {
+      name: "Created date property",
+      description: "When a moved page has no created date, it is filled in from the original file. Leave blank to turn this off.",
+      placeholder: "created",
+      value: this.plugin.settings.createdProperty,
+      onChange: async (value) => {
+        this.plugin.settings.createdProperty = value.trim();
+        await this.plugin.saveSettings();
+      },
+    });
+
     this.renderDestinationSettings(containerEl);
   }
 
@@ -1548,6 +1615,11 @@ class TransVaultSettingTab extends PluginSettingTab {
         name: "Tags for moved notes",
         desc: "Comma-separated tags added to transferred Markdown files when moving.",
         control: { type: "text", key: "tagsForMovedElements", placeholder: "moved, archived" },
+      },
+      {
+        name: "Created date property",
+        desc: "When a moved page has no created date, it is filled in from the original file. Leave blank to turn this off.",
+        control: { type: "text", key: "createdProperty", placeholder: "created" },
       },
       {
         name: "Destination vaults",
@@ -2020,6 +2092,9 @@ export default class TransVaultPlugin extends Plugin {
     const parts = [`${completedCount} of ${summary.requestedFileCount} items transferred`];
     if (summary.renamedCount > 0) {
       parts.push(formatCount(summary.renamedCount, "item renamed", "items renamed"));
+    }
+    if (summary.sharedCount > 0) {
+      parts.push(`${formatCount(summary.sharedCount, "attachment", "attachments")} also kept here for another page`);
     }
     if (summary.skippedConflictCount > 0) {
       parts.push(formatCount(summary.skippedConflictCount, "item skipped", "items skipped"));
