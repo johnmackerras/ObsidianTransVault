@@ -19,3 +19,5 @@ data.json
 .DS_Store
 Thumbs.db
 desktop.ini
+buildbook-tree.json
+buildbook.json
